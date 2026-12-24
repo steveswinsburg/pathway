@@ -57,7 +57,7 @@ Requirements:
 - Node.js 18+
 
 1. **Install Pathway - Profile Switcher** from Edge Add-ons or the Chrome Web Store in every profile you want to route *from*. You do not need Developer mode. If your organization blocks extension installation, ask your administrator to approve or deploy the store listing; the helper cannot bypass that policy.
-2. **Get each browser's published extension ID once.** Open `edge://extensions` in Edge or `chrome://extensions` in Chrome and copy Pathway's 32-character ID. The ID is the same across profiles of one browser, but the two stores may assign different IDs. Do not assume the key-derived unpacked ID in `dist/publish.json` is the published ID.
+2. **Get each browser's published extension ID once.** Open `edge://extensions` in Edge or `chrome://extensions` in Chrome and copy Pathway's 32-character ID. The ID is the same across profiles of one browser, but the two stores may assign different IDs.
 3. **Install the native helper once per browser you use**, from the root of this repository (the folder containing `native/install.js`). Run the applicable command(s):
 
    ```sh
@@ -81,21 +81,16 @@ If **Helper ready** does not appear, verify that the ID passed to the installer 
 
 ## Maintainer: publishing updates
 
-The shared source extension contains a public key for a stable unpacked ID. The Chrome Web Store and Edge Add-ons may each assign a different published ID; register the actual ID of each browser separately.
+The Chrome Web Store and Edge Add-ons assign their own published IDs; register the actual ID of each browser separately.
 
-Build the store package:
+Set the version in `extension/manifest.json`, commit the extension and workflow changes, then push a matching tag (for example, `v1.0.0` for version `1.0.0`):
 
 ```sh
-npm run package
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-This creates:
-
-- `dist/pathway-edge.zip` - upload to Microsoft Partner Center
-- `dist/pathway-chrome.zip` - upload to the Chrome Web Store Developer Dashboard
-- `dist/publish.json` - key-derived unpacked ID and both package names
-
-Both ZIPs contain the same browser-agnostic extension code. Keep the signing key securely and out of Git; it is not included in either ZIP. Store ZIPs can be built without the private key. If you set `PATHWAY_EXTENSION_PEM` to the signing key's location, the packaging script checks that it matches the public key in `extension/manifest.json`.
+The release workflow runs the tests, ZIPs the contents of `extension/` with `manifest.json` at the ZIP root, and attaches `pathway.zip` to the GitHub Release. Upload **that same ZIP** to Microsoft Partner Center and the Chrome Web Store Developer Dashboard. The stores require ZIP uploads, not CRX files. The workflow does not submit it to the stores or install the native helper.
 
 ## Development
 

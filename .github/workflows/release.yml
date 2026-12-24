@@ -1,0 +1,74 @@
+name: Release extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify extension version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const manifest = require("./extension/manifest.json");
+
+          if (`v${manifest.version}` !== process.env.GITHUB_REF_NAME) {
+            console.error(
+              `Tag ${process.env.GITHUB_REF_NAME} does not match ` +
+              `extension version ${manifest.version}`
+            );
+            process.exit(1);
+          }
+          NODE
+
+      - name: Run tests
+        run: |
+          set -euo pipefail
+          npm test
+
+      - name: Create store ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd extension
+          zip -q -r "$RUNNER_TEMP/pathway.zip" .
+          unzip -t "$RUNNER_TEMP/pathway.zip"
+          unzip -p "$RUNNER_TEMP/pathway.zip" manifest.json > /dev/null
+
+      - name: Attach ZIP to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload \
+              "$GITHUB_REF_NAME" \
+              "$RUNNER_TEMP/pathway.zip" \
+              --clobber
+          else
+            gh release create \
+              "$GITHUB_REF_NAME" \
+              "$RUNNER_TEMP/pathway.zip" \
+              --verify-tag \
+              --generate-notes
+          fi
