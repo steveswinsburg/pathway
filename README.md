@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="pathway.png" alt="kkpromote" width="420">
+</p>
+
 # Pathway
 
-Pathway opens links in the correct Google Chrome or Microsoft Edge profile according to URL rules. It is useful when separate accounts share a hostname (for example, different organizations under `dev.azure.com`) but belong in different browser profiles.
+Pathway is a browser extension and native utility that opens links in the correct Google Chrome or Microsoft Edge profile according to URL rules. It is useful when separate accounts share a hostname (for example, different organizations under `dev.azure.com`) but belong in different browser profiles.
 
 Example rules:
 
