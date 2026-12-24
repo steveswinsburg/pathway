@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pathway settings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>Pathway</h1>
+      <p>Route Edge links by hostname and path. More specific rules win.</p>
+    </header>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>This Edge profile</h2>
+          <p>Select the profile directory for the Edge window where this extension is installed.</p>
+        </div>
+        <span id="helper-status" class="status neutral">Checking native helper...</span>
+      </div>
+      <div class="field-row">
+        <label for="current-profile">Profile directory</label>
+        <select id="current-profile">
+          <option value="">Select a profile</option>
+        </select>
+        <button id="refresh-profiles" class="secondary" type="button">Refresh</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Routing rules</h2>
+          <p>Use one host and path pattern. Example: <code>dev.azure.com/my-organization/*</code>.</p>
+        </div>
+        <button id="add-rule" type="button">Add rule</button>
+      </div>
+      <div id="rules" class="rules"></div>
+    </section>
+
+    <section class="card">
+      <h2>Rule tester</h2>
+      <div class="field-row">
+        <label for="test-url">URL</label>
+        <input id="test-url" type="url" placeholder="https://dev.azure.com/organization/project">
+        <button id="test-rule" class="secondary" type="button">Test</button>
+      </div>
+      <div id="test-result" class="status neutral" role="status">Enter a URL to test the rule order.</div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Backup</h2>
+          <p>Rules are shared locally by all Edge profiles through the native helper.</p>
+        </div>
+        <div class="button-row">
+          <button id="export-rules" class="secondary" type="button">Export</button>
+          <button id="import-rules" class="secondary" type="button">Import</button>
+          <input id="import-file" type="file" accept="application/json" hidden>
+        </div>
+      </div>
+    </section>
+    <div id="message" role="alert"></div>
+  </div>
+  <template id="rule-template">
+    <article class="rule">
+      <label class="rule-enabled">
+        <input class="enabled" type="checkbox">
+        <span>Enabled</span>
+      </label>
+      <label>
+        <span>Description</span>
+        <input class="description" placeholder="Work Azure DevOps">
+      </label>
+      <label class="url-pattern-field">
+        <span>Host and path pattern</span>
+        <input class="url-pattern" placeholder="dev.azure.com/organization/*">
+      </label>
+      <label>
+        <span>Target profile</span>
+        <select class="profile"></select>
+      </label>
+      <button class="delete-rule danger" type="button" aria-label="Delete rule">Delete</button>
+    </article>
+  </template>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

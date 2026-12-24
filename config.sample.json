@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "urlPattern": "dev.azure.com/instance1/*",
+      "profile": "your-username@instance1.onmicrosoft.com",
+      "enabled": true,
+      "description": "Azure DevOps Instance 1"
+    },
+    {
+      "urlPattern": "dev.azure.com/instance2/*",
+      "profile": "your-other-username@instance2.onmicrosoft.com",
+      "enabled": true,
+      "description": "Azure DevOps Instance 2"
+    }
+  ]
+}

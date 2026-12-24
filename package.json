@@ -1,0 +1,9 @@
+{
+  "name": "pathway-profile-switcher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "package": "node scripts/package-extension.js"
+  }
+}

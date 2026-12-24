@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Pathway Profile Switcher",
+  "description": "Open links in the correct Microsoft Edge profile using host and path rules.",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuma8nZy4k8KS3/7vlK5LLzXEk38zgsvIIhRKL72IVbRUhr2S/f9hhleiDwQyC37waPniSaY3pugDz4j2MWQPZPIoyDMfX0z4RfZSJRJIe0P06+IgBLn0OBD9wdgMdcWRAwhNJoQ+jqqUbSvq26PFvouRhkBf3YczJOh4WLBfUrJ2PhILwIIv5uIs9izP57Bgt61bUN0iTCXPk0cgMXMPC8psi/Hz0m+D8j4eXswur4+fl0m7uGTy0LO5kyUHWdamf2EsKJlCCkA2Vwq34YiI21sbKGGUg+gPlY0JTH+Kve/xbzThB9LzvTOZ1QLrLg5sduYB1eeP/Sup0h5yaWVBJQIDAQAB",
+  "minimum_chrome_version": "109",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Pathway"
+  },
+  "options_page": "options.html"
+}

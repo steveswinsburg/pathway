@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pathway</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <header>
+    <h1>Pathway</h1>
+    <p>Open each link in the right Edge profile.</p>
+  </header>
+  <main>
+    <div id="status" class="status neutral">Checking this profile...</div>
+    <label class="toggle-row">
+      <span>Profile routing</span>
+      <input id="enabled" type="checkbox">
+    </label>
+    <button id="open-options" type="button">Manage profiles and rules</button>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
