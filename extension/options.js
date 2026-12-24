@@ -28,20 +28,20 @@ function makeRule() {
   return {
     description: "",
     urlPattern: "",
-    profile: profiles[0]?.directory || "",
+    profile: "",
     enabled: true
   };
 }
 
-function profileSelectOptions(select, selected = "", emptyLabel = "Select a profile") {
-  select.replaceChildren(new Option(emptyLabel, ""));
+function profileSelectOptions(select, selected = "") {
+  select.replaceChildren(new Option("Select a profile", ""));
   for (const profile of profiles) {
-    select.add(new Option(`${profile.name} (${profile.directory})`, profile.directory));
+    select.add(new Option(profile.name, profile.name));
+  }
+  if (selected && !profiles.some((profile) => profile.name === selected)) {
+    select.add(new Option(`Unknown profile: ${selected}`, selected));
   }
   select.value = selected;
-  if (!select.value && profiles.length) {
-    select.value = profiles[0].directory;
-  }
 }
 
 function readRulesFromForm() {
@@ -58,8 +58,10 @@ async function persistRules() {
   const incomplete = rules.some((rule) =>
     !rule.urlPattern || !rule.profile
   );
-  if (incomplete) {
-    throw new Error("Every rule needs a URL pattern and target profile.");
+  if (incomplete || rules.some((rule) =>
+    !profiles.some((profile) => profile.name === rule.profile)
+  )) {
+    throw new Error("Every rule needs a URL pattern and a known target profile name.");
   }
   await saveSharedConfig({ rules });
 }
@@ -69,12 +71,8 @@ function renderRules() {
   for (const rule of rules) {
     const element = template.content.firstElementChild.cloneNode(true);
     element.querySelector(".enabled").checked = rule.enabled !== false;
-    element.querySelector(".description").value =
-      rule.description || rule.name || "";
-    element.querySelector(".url-pattern").value = rule.urlPattern ||
-      (rule.hostPattern && rule.pathPattern
-        ? `${rule.hostPattern}${rule.pathPattern}`
-        : "");
+    element.querySelector(".description").value = rule.description || "";
+    element.querySelector(".url-pattern").value = rule.urlPattern || "";
     profileSelectOptions(element.querySelector(".profile"), rule.profile);
     element.querySelector(".delete-rule").addEventListener("click", async () => {
       element.remove();
@@ -101,11 +99,20 @@ function renderRules() {
 async function refreshProfiles() {
   const response = await nativeMessage({ command: "list_profiles" });
   if (!response.ok) {
-    throw new Error(response.error || "Could not list Edge profiles.");
+    throw new Error(response.error || "Could not list browser profiles.");
   }
   profiles = response.profiles;
   const settings = await getLocalSettings();
-  profileSelectOptions(currentProfile, settings.currentProfile);
+  const selectedName = profiles.some((profile) => profile.name === settings.currentProfile)
+    ? settings.currentProfile
+    : "";
+  profileSelectOptions(currentProfile, selectedName);
+  if (selectedName !== settings.currentProfile) {
+    await setLocalSettings({ currentProfile: selectedName });
+    if (settings.currentProfile && !selectedName) {
+      notify(`Unknown current profile "${settings.currentProfile}"; select this browser profile again.`, "error");
+    }
+  }
   helperStatus.textContent = `Helper ready - ${profiles.length} profiles`;
   helperStatus.className = "status success";
   renderRules();
@@ -122,7 +129,7 @@ async function initialize() {
     profileSelectOptions(currentProfile, settings.currentProfile);
     rules = settings.sharedRules;
     renderRules();
-    helperStatus.textContent = "Install the native helper";
+    helperStatus.textContent = "Helper unavailable";
     helperStatus.className = "status error";
     notify(error.message, "error");
   }
@@ -157,7 +164,7 @@ document.querySelector("#test-rule").addEventListener("click", () => {
     result.className = "status error";
   } else if (matchingRule) {
     const selectedProfile = profiles.find(
-      (profile) => profile.directory === matchingRule.profile
+      (profile) => profile.name === matchingRule.profile
     );
     result.textContent = `Opens in ${selectedProfile?.name || matchingRule.profile} using "${matchingRule.description || "Undescribed rule"}".`;
     result.className = "status success";
@@ -191,12 +198,13 @@ document.querySelector("#import-file").addEventListener("change", async (event) 
   }
   try {
     const imported = JSON.parse(await file.text());
-    if (!Array.isArray(imported.rules)) {
-      throw new Error("That file does not contain a rules array.");
+    if (!Array.isArray(imported.rules) || imported.rules.some((rule) =>
+      !profiles.some((profile) => profile.name === rule.profile)
+    )) {
+      throw new Error("The file must contain rules with known browser profile names.");
     }
-    const importedConfig = normalizeImportedConfig(imported);
-    await saveSharedConfig(importedConfig);
-    rules = importedConfig.rules;
+    await saveSharedConfig({ rules: imported.rules });
+    rules = imported.rules;
     renderRules();
     notify("Rules imported.");
   } catch (error) {
@@ -205,23 +213,5 @@ document.querySelector("#import-file").addEventListener("change", async (event) 
     event.target.value = "";
   }
 });
-
-function normalizeImportedConfig(imported) {
-  if (!Array.isArray(imported.rules)) {
-    throw new Error("That file does not contain a rules array.");
-  }
-  return {
-    rules: imported.rules.map((rule) => ({
-      urlPattern: rule.urlPattern || (
-        rule.hostPattern && rule.pathPattern
-          ? `${rule.hostPattern}${rule.pathPattern}`
-          : ""
-      ),
-      profile: rule.profile || "",
-      enabled: rule.enabled !== false,
-      description: rule.description || rule.name || ""
-    }))
-  };
-}
 
 await initialize();

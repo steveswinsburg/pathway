@@ -5,6 +5,11 @@ test("unmatched URLs do not call the native helper", async () => {
   let navigate;
   let nativeCalls = 0;
   let removedTabs = 0;
+  let sharedRules = [{
+    urlPattern: "dev.azure.com/work/*",
+    profile: "Other work",
+    enabled: true
+  }];
   globalThis.chrome = {
     webNavigation: {
       onBeforeNavigate: { addListener: (listener) => { navigate = listener; } }
@@ -13,12 +18,8 @@ test("unmatched URLs do not call the native helper", async () => {
       local: {
         get: async (defaults) => ({
           ...defaults,
-          currentProfile: "Profile 1",
-          sharedRules: [{
-            urlPattern: "dev.azure.com/work/*",
-            profile: "Profile 2",
-            enabled: true
-          }]
+          currentProfile: "Work",
+          sharedRules
         })
       }
     },
@@ -35,6 +36,18 @@ test("unmatched URLs do not call the native helper", async () => {
       frameId: 0,
       tabId: 1,
       url: "https://dev.azure.com/personal/project"
+    });
+    assert.equal(nativeCalls, 0);
+    assert.equal(removedTabs, 0);
+    sharedRules = [{
+      urlPattern: "dev.azure.com/work/*",
+      profile: "work",
+      enabled: true
+    }];
+    await navigate({
+      frameId: 0,
+      tabId: 2,
+      url: "https://dev.azure.com/work/project"
     });
     assert.equal(nativeCalls, 0);
     assert.equal(removedTabs, 0);

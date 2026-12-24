@@ -28,25 +28,15 @@ test("the most specific host and path rule wins", () => {
   assert.equal(result.id, "org");
 });
 
-test("supports a full URL pattern and legacy split rules", () => {
+test("supports a full URL pattern", () => {
   const fullUrlRule = {
     id: "full",
     urlPattern: "https://dev.azure.com/my-org/*",
     profile: "Profile 1"
   };
-  const legacyRule = {
-    id: "legacy",
-    hostPattern: "github.com",
-    pathPattern: "/work/*",
-    profile: "Profile 2"
-  };
   assert.equal(
     findMatchingRule("https://dev.azure.com/my-org/project", [fullUrlRule]).id,
     "full"
-  );
-  assert.equal(
-    findMatchingRule("https://github.com/work/repository", [legacyRule]).id,
-    "legacy"
   );
 });
 

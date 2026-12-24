@@ -7,7 +7,7 @@ const settings = await getLocalSettings();
 enabled.checked = settings.enabled;
 status.textContent = settings.currentProfile
   ? `Current profile: ${settings.currentProfile}`
-  : "Choose this Edge profile in settings.";
+  : "Choose this browser profile in settings.";
 status.className = `status ${settings.currentProfile ? "success" : "warning"}`;
 
 enabled.addEventListener("change", async () => {

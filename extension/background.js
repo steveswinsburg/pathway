@@ -26,7 +26,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   try {
     const rules = await getCachedSharedRules();
     const rule = findMatchingRule(details.url, rules);
-    if (!rule || rule.profile === settings.currentProfile) {
+    if (!rule || rule.profile.toLowerCase() === settings.currentProfile.toLowerCase()) {
       return;
     }
 
@@ -36,7 +36,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
       profile: rule.profile
     });
     if (!response.ok) {
-      throw new Error(response.error || "Edge could not launch the target profile.");
+      throw new Error(response.error || "The browser could not launch the target profile.");
     }
     await chrome.tabs.remove(details.tabId);
   } catch (error) {

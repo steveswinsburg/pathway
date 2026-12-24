@@ -41,16 +41,6 @@ export function pathMatches(pattern, pathname) {
     pathname === normalizedPattern.slice(0, -2);
 }
 
-export function rulePattern(rule) {
-  if (rule.urlPattern) {
-    return rule.urlPattern;
-  }
-  if (rule.hostPattern && rule.pathPattern) {
-    return `${rule.hostPattern}${rule.pathPattern}`;
-  }
-  return "";
-}
-
 function patternParts(pattern) {
   const withoutScheme = pattern.trim().replace(/^[a-z]+:\/\//i, "");
   const slashIndex = withoutScheme.indexOf("/");
@@ -64,7 +54,7 @@ function patternParts(pattern) {
 }
 
 export function ruleSpecificity(rule) {
-  const { hostPattern, pathPattern } = patternParts(rulePattern(rule));
+  const { hostPattern, pathPattern } = patternParts(rule.urlPattern);
   const hostScore = normalizeHost(hostPattern) === "*" ? 0 :
     normalizeHost(hostPattern).startsWith("*.") ? 1 : 2;
   const path = pathPattern || "";
@@ -87,7 +77,7 @@ export function findMatchingRule(rawUrl, rules) {
     .map((rule, index) => ({ rule, index }))
     .filter(({ rule }) => rule.enabled !== false)
     .filter(({ rule }) => {
-      const pattern = rulePattern(rule);
+      const pattern = rule.urlPattern || "";
       if (!pattern.trim()) {
         return false;
       }

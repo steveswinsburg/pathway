@@ -5,14 +5,40 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-function edgeUserDataDirectory() {
+const BROWSERS = {
+  edge: {
+    name: "Microsoft Edge",
+    configFile: "config.json",
+    macData: "Microsoft Edge",
+    windowsData: "Microsoft/Edge/User Data",
+    linuxData: "microsoft-edge",
+    windowsExecutable: "Microsoft/Edge/Application/msedge.exe",
+    linuxExecutables: ["microsoft-edge", "microsoft-edge-stable"]
+  },
+  chrome: {
+    name: "Google Chrome",
+    configFile: "chrome-config.json",
+    macData: "Google/Chrome",
+    windowsData: "Google/Chrome/User Data",
+    linuxData: "google-chrome",
+    windowsExecutable: "Google/Chrome/Application/chrome.exe",
+    linuxExecutables: ["google-chrome", "google-chrome-stable"]
+  }
+};
+
+const browser = BROWSERS[process.argv[2]];
+if (!browser) {
+  throw new Error("Native host requires an edge or chrome browser argument.");
+}
+
+function browserUserDataDirectory() {
   if (process.platform === "darwin") {
-    return path.join(os.homedir(), "Library/Application Support/Microsoft Edge");
+    return path.join(os.homedir(), "Library/Application Support", browser.macData);
   }
   if (process.platform === "win32") {
-    return path.join(process.env.LOCALAPPDATA, "Microsoft/Edge/User Data");
+    return path.join(process.env.LOCALAPPDATA, browser.windowsData);
   }
-  return path.join(os.homedir(), ".config/microsoft-edge");
+  return path.join(os.homedir(), ".config", browser.linuxData);
 }
 
 function configDirectory() {
@@ -31,28 +57,23 @@ function normalizeConfig(config) {
     throw new Error("Pathway configuration must contain a rules array.");
   }
   const rules = config.rules.map((rule) => {
-    const urlPattern = rule.urlPattern || (
-      rule.hostPattern && rule.pathPattern
-        ? `${rule.hostPattern}${rule.pathPattern}`
-        : ""
-    );
-    if (typeof urlPattern !== "string" || typeof rule.profile !== "string") {
-      throw new Error("Each rule needs urlPattern and profile strings.");
+    if (!rule || typeof rule.urlPattern !== "string" ||
+        typeof rule.profile !== "string" || typeof rule.enabled !== "boolean" ||
+        typeof rule.description !== "string") {
+      throw new Error("Each rule needs urlPattern, profile, enabled and description.");
     }
     return {
-      urlPattern,
+      urlPattern: rule.urlPattern,
       profile: rule.profile,
-      enabled: rule.enabled !== false,
-      description: typeof rule.description === "string"
-        ? rule.description
-        : rule.name || ""
+      enabled: rule.enabled,
+      description: rule.description
     };
   });
   return { rules };
 }
 
 function readConfig() {
-  const configPath = path.join(configDirectory(), "config.json");
+  const configPath = path.join(configDirectory(), browser.configFile);
   if (!fs.existsSync(configPath)) {
     return { rules: [] };
   }
@@ -63,35 +84,45 @@ function writeConfig(config) {
   const normalized = normalizeConfig(config);
   const directory = configDirectory();
   fs.mkdirSync(directory, { recursive: true });
-  const configPath = path.join(directory, "config.json");
+  const configPath = path.join(directory, browser.configFile);
   const temporaryPath = `${configPath}.tmp`;
   fs.writeFileSync(temporaryPath, `${JSON.stringify(normalized, null, 2)}\n`);
   fs.renameSync(temporaryPath, configPath);
 }
 
 function readProfileInfo() {
-  const localStatePath = path.join(edgeUserDataDirectory(), "Local State");
+  const localStatePath = path.join(browserUserDataDirectory(), "Local State");
   if (!fs.existsSync(localStatePath)) {
-    throw new Error(`Microsoft Edge profile data was not found at ${localStatePath}.`);
+    throw new Error(`${browser.name} profile data was not found at ${localStatePath}.`);
   }
   const state = readJson(localStatePath);
   const infoCache = state.profile?.info_cache || {};
-  return Object.entries(infoCache)
+  const profiles = Object.entries(infoCache)
     .map(([directory, details]) => ({
       directory,
-      name: details.name || details.gaia_name || directory,
-      aliases: [directory, details.name, details.gaia_name]
-        .filter((value) => typeof value === "string" && value.length)
+      name: details.name || details.gaia_name,
     }))
     .sort((left, right) => {
       if (left.directory === "Default") return -1;
       if (right.directory === "Default") return 1;
       return left.name.localeCompare(right.name);
     });
+  const names = new Set();
+  for (const profile of profiles) {
+    if (typeof profile.name !== "string" || !profile.name) {
+      throw new Error(`${browser.name} profile "${profile.directory}" has no name.`);
+    }
+    const name = profile.name.toLowerCase();
+    if (names.has(name)) {
+      throw new Error(`${browser.name} profile name "${profile.name}" is used more than once; rename a profile in ${browser.name}.`);
+    }
+    names.add(name);
+  }
+  return profiles;
 }
 
 function listProfiles() {
-  return readProfileInfo().map(({ directory, name }) => ({ directory, name }));
+  return readProfileInfo().map(({ name }) => ({ name }));
 }
 
 function findExecutable(names) {
@@ -104,19 +135,15 @@ function findExecutable(names) {
   return null;
 }
 
-function launchEdge(profile, url) {
-  const matchingProfiles = readProfileInfo().filter((candidate) =>
-    candidate.aliases.some((alias) =>
-      alias.toLowerCase() === profile.toLowerCase()
-    )
+function launchBrowser(profile, url) {
+  const profiles = readProfileInfo();
+  const target = profiles.find((candidate) =>
+    candidate.name.toLowerCase() === profile.toLowerCase()
   );
-  if (matchingProfiles.length === 0) {
-    throw new Error(`Unknown Edge profile directory "${profile}".`);
+  if (!target) {
+    throw new Error(`Unknown ${browser.name} profile name "${profile}".`);
   }
-  if (matchingProfiles.length > 1) {
-    throw new Error(`Edge profile name "${profile}" is ambiguous; use its directory name.`);
-  }
-  const profileDirectory = matchingProfiles[0].directory;
+  const profileDirectory = target.directory;
   let protocol;
   try {
     protocol = new URL(url).protocol;
@@ -131,22 +158,22 @@ function launchEdge(profile, url) {
   let args;
   if (process.platform === "darwin") {
     executable = "open";
-    args = ["-na", "Microsoft Edge", "--args", `--profile-directory=${profileDirectory}`, url];
+    args = ["-na", browser.name, "--args", `--profile-directory=${profileDirectory}`, url];
   } else if (process.platform === "win32") {
     const candidates = [
-      path.join(process.env["PROGRAMFILES(X86)"] || "", "Microsoft/Edge/Application/msedge.exe"),
-      path.join(process.env.PROGRAMFILES || "", "Microsoft/Edge/Application/msedge.exe"),
-      path.join(process.env.LOCALAPPDATA || "", "Microsoft/Edge/Application/msedge.exe")
-    ];
+      process.env["PROGRAMFILES(X86)"],
+      process.env.PROGRAMFILES,
+      process.env.LOCALAPPDATA
+    ].filter(Boolean).map((directory) => path.join(directory, browser.windowsExecutable));
     executable = candidates.find((candidate) => fs.existsSync(candidate));
     if (!executable) {
-      throw new Error("Microsoft Edge could not be found.");
+      throw new Error(`${browser.name} could not be found.`);
     }
     args = [`--profile-directory=${profileDirectory}`, url];
   } else {
-    executable = findExecutable(["microsoft-edge", "microsoft-edge-stable"]);
+    executable = findExecutable(browser.linuxExecutables);
     if (!executable) {
-      throw new Error("Microsoft Edge could not be found on PATH.");
+      throw new Error(`${browser.name} could not be found on PATH.`);
     }
     args = [`--profile-directory=${profileDirectory}`, url];
   }
@@ -156,7 +183,7 @@ function launchEdge(profile, url) {
     stdio: "ignore"
   });
   child.on("error", (error) => {
-    console.error(`Pathway failed to launch Edge: ${error.message}`);
+    console.error(`Pathway failed to launch ${browser.name}: ${error.message}`);
   });
   child.unref();
 }
@@ -173,7 +200,7 @@ function handle(message) {
       writeConfig(message.config);
       return { ok: true };
     case "launch":
-      launchEdge(message.profile, message.url);
+      launchBrowser(message.profile, message.url);
       return { ok: true };
     default:
       throw new Error(`Unknown command "${message.command}".`);

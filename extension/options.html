@@ -10,19 +10,19 @@
   <div class="shell">
     <header>
       <h1>Pathway</h1>
-      <p>Route Edge links by hostname and path. More specific rules win.</p>
+      <p>Route links by hostname and path. More specific rules win.</p>
     </header>
 
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>This Edge profile</h2>
-          <p>Select the profile directory for the Edge window where this extension is installed.</p>
+          <h2>This browser profile</h2>
+          <p>Select the profile name for the window where this extension is installed.</p>
         </div>
         <span id="helper-status" class="status neutral">Checking native helper...</span>
       </div>
       <div class="field-row">
-        <label for="current-profile">Profile directory</label>
+        <label for="current-profile">Profile name</label>
         <select id="current-profile">
           <option value="">Select a profile</option>
         </select>
@@ -55,7 +55,7 @@
       <div class="section-heading">
         <div>
           <h2>Backup</h2>
-          <p>Rules are shared locally by all Edge profiles through the native helper.</p>
+          <p>Rules are shared locally by profiles in this browser through the native helper.</p>
         </div>
         <div class="button-row">
           <button id="export-rules" class="secondary" type="button">Export</button>
@@ -81,7 +81,7 @@
         <input class="url-pattern" placeholder="dev.azure.com/organization/*">
       </label>
       <label>
-        <span>Target profile</span>
+        <span>Target profile name</span>
         <select class="profile"></select>
       </label>
       <button class="delete-rule danger" type="button" aria-label="Delete rule">Delete</button>
